@@ -179,6 +179,7 @@ function sDeny(){tone(170,0.2,"sawtooth",0.16)}
 const mouth=$("mouth"),eyeL=$("eyeL"),eyeR=$("eyeR"),statusEl=$("status");
 let mouthOpen=0.05,mouthTarget=0.05,talking=false,lastVis=0;
 function mouthD(o){const d=6+o*46;return `M 150 127 Q 195 137 240 127 Q 195 ${127+d} 150 127 Z`}
+let voiceSrc=null,voiceAnalyser=null,voicePlaying=false,voiceArr=null;
 function faceLoop(ts){mouthOpen+=(mouthTarget-mouthOpen)*0.28;if(voicePlaying&&voiceAnalyser){try{voiceArr=voiceArr||new Float32Array(voiceAnalyser.fftSize);voiceAnalyser.getFloatTimeDomainData(voiceArr);let sum=0;for(let i=0;i<voiceArr.length;i++)sum+=voiceArr[i]*voiceArr[i];mouthTarget=Math.min(1,0.06+Math.sqrt(sum/voiceArr.length)*8);lastVis=ts}catch(e){}}else if(ts-lastVis>80){if(talking&&ts-lastVis>rnd(60,140)){mouthTarget=Math.random()<0.18?0.05:rnd(0.15,1);lastVis=ts}else if(!talking&&ts-lastVis>120){mouthTarget=0.04;lastVis=ts}}mouth.setAttribute("d",mouthD(mouthOpen));requestAnimationFrame(faceLoop)}
 requestAnimationFrame(faceLoop);
 function blink(el){el.style.transformOrigin="195px 112px";el.style.transition="transform .13s";el.style.transform="scaleY(0.08)";setTimeout(()=>{el.style.transform="scaleY(1)"},140)}
