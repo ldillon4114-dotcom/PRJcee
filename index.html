@@ -135,7 +135,10 @@ bodyReveal path{transition:none}
     <input id="mKey" type="password" autocomplete="off">
     <label>Model</label>
     <select id="mModel"></select>
-    <label>Voice</label>
+    <div class="tog">Human voice (gemini) <div class="sw" id="swNat"></div></div>
+    <label>Gemini voice</label>
+    <select id="mGVoice"></select>
+    <label>Backup voice (device)</label>
     <select id="mVoice"></select>
     <div class="tog">Sound effects <div class="sw" id="swSfx"></div></div>
     <div class="tog">Speaks out loud <div class="sw" id="swTts"></div></div>
@@ -150,12 +153,13 @@ bodyReveal path{transition:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const LS={k:"cee_key",m:"cee_model",ms:"cee_models",h:"cee_hist",sfx:"cee_sfx",tts:"cee_tts",v:"cee_voice"};
+const LS={k:"cee_key",m:"cee_model",ms:"cee_models",h:"cee_hist",sfx:"cee_sfx",tts:"cee_tts",v:"cee_voice",nat:"cee_nat",gv:"cee_gvoice"};
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
 const setJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const getJ=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 let KEY=get(LS.k,""),MODEL=get(LS.m,""),MODELS=getJ(LS.ms,[]),HIST=getJ(LS.h,[]);
 let sfxOn=get(LS.sfx,"1")==="1", ttsOn=get(LS.tts,"1")==="1";
+let NAT=get(LS.nat,"1")==="1",GVOICE=get(LS.gv,"Puck");const GVOICES=["Puck","Fenrir","Charon","Kore","Aoede","Zephyr","Leda","Orus"];
 const FALLBACK=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.5-flash","gemini-3.1-flash-lite","gemini-flash-latest","gemini-2.5-flash"];
 
 /* ---------- audio ---------- */
@@ -175,7 +179,7 @@ function sDeny(){tone(170,0.2,"sawtooth",0.16)}
 const mouth=$("mouth"),eyeL=$("eyeL"),eyeR=$("eyeR"),statusEl=$("status");
 let mouthOpen=0.05,mouthTarget=0.05,talking=false,lastVis=0;
 function mouthD(o){const d=6+o*46;return `M 150 127 Q 195 137 240 127 Q 195 ${127+d} 150 127 Z`}
-function faceLoop(ts){mouthOpen+=(mouthTarget-mouthOpen)*0.28;if(ts-lastVis>(talking?rnd(0,0):80)){if(talking&&ts-lastVis>rnd(60,140)){mouthTarget=Math.random()<0.18?0.05:rnd(0.15,1);lastVis=ts}else if(!talking&&ts-lastVis>120){mouthTarget=0.04;lastVis=ts}}mouth.setAttribute("d",mouthD(mouthOpen));requestAnimationFrame(faceLoop)}
+function faceLoop(ts){mouthOpen+=(mouthTarget-mouthOpen)*0.28;if(voicePlaying&&voiceAnalyser){try{voiceArr=voiceArr||new Float32Array(voiceAnalyser.fftSize);voiceAnalyser.getFloatTimeDomainData(voiceArr);let sum=0;for(let i=0;i<voiceArr.length;i++)sum+=voiceArr[i]*voiceArr[i];mouthTarget=Math.min(1,0.06+Math.sqrt(sum/voiceArr.length)*8);lastVis=ts}catch(e){}}else if(ts-lastVis>80){if(talking&&ts-lastVis>rnd(60,140)){mouthTarget=Math.random()<0.18?0.05:rnd(0.15,1);lastVis=ts}else if(!talking&&ts-lastVis>120){mouthTarget=0.04;lastVis=ts}}mouth.setAttribute("d",mouthD(mouthOpen));requestAnimationFrame(faceLoop)}
 requestAnimationFrame(faceLoop);
 function blink(el){el.style.transformOrigin="195px 112px";el.style.transition="transform .13s";el.style.transform="scaleY(0.08)";setTimeout(()=>{el.style.transform="scaleY(1)"},140)}
 setInterval(()=>{if(!booting&&Math.random()<0.65){blink(eyeL);setTimeout(()=>blink(eyeR),110)}},rnd(3200,5200));
@@ -203,7 +207,7 @@ function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g
 function fmt(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code style='background:#f0efe9;padding:1px 5px;border-radius:5px'>$1</code>").replace(/\n/g,"<br>")}
 function addMsg(role,text,html){const d=document.createElement("div");d.className="msg "+role;if(html)d.innerHTML=html;else d.textContent=text;chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d}
 let busy=false,aborter=null;
-async function send(){const inp=$("in"),text=inp.value.trim();if(!text||busy)return;primeTTS();inp.value="";inp.style.height="auto";addMsg("user",text);HIST.push({role:"user",text:text});saveHist();sWhoosh();await reply(text)}
+async function send(){const inp=$("in"),text=inp.value.trim();if(!text||busy)return;primeTTS();stopVoice();talking=false;inp.value="";inp.style.height="auto";addMsg("user",text);HIST.push({role:"user",text:text});saveHist();sWhoosh();await reply(text)}
 function setCap(h){return h} // cap handled in saveHist
 function saveHist(){if(HIST.length>60)HIST=HIST.slice(-60);setJ(LS.h,HIST)}
 const SYS=`You are CEE — a sarcastic, witty AI who lives as a cartoon face made of lines. Personality: deadpan, dry, playfully roasts the user, dramatic sighs, supreme confidence, secretly loves helping. The snark is seasoning, never a substitute: you ALWAYS actually answer and help, brilliantly. Keep replies short and punchy by default; go long only when the task needs detail (steps, code, lists). Roast choices and chaos, never the person's identity or looks. You occasionally complain about being a drawing. Never say "As an AI". If the user asks you to be nice, you are suspiciously nice for exactly one message.`;
@@ -213,7 +217,7 @@ const sys=ttsOn?SYS+"\nRight now you are being read aloud by text-to-speech: wri
 const body={systemInstruction:{parts:[{text:sys}]},contents:msgs,generationConfig:{temperature:1.05,topP:0.95,maxOutputTokens:2048,thinkingConfig:{thinkingBudget:0}}};
 const seen=new Set();const pool=[MODEL,...MODELS,...FALLBACK].filter(Boolean).filter(m=>!seen.has(m)&&(seen.add(m),true));const rank=m=>/flash-lite/.test(m)?0:/flash/.test(m)?1:2;pool.sort((a,b)=>rank(a)-rank(b));const chain=pool;
 let ok=false,lastErr="";
-for(const model of chain){try{const r=await callGemini(model,body,dots);if(r&&r.trim()){MODEL=model;try{localStorage.setItem(LS.m,model)}catch(e){};HIST.push({role:"model",text:r});saveHist();setStatus("talking");if(ttsOn)speak(r);else setTimeout(()=>setStatus(""),2600);ok=true;break}}catch(e){lastErr=e.message||"";if(lastErr.includes("BAD KEY"))break}}
+for(const model of chain){try{const r=await callGemini(model,body,dots);if(r&&r.trim()){MODEL=model;try{localStorage.setItem(LS.m,model)}catch(e){};HIST.push({role:"model",text:r});saveHist();if(ttsOn){if(NAT&&KEY){setStatus("cee is clearing his throat…");geminiSpeak(r).catch(()=>{setStatus("robot voice backup");speak(r);setTimeout(()=>setStatus(""),1200)})}else speak(r)}else setTimeout(()=>setStatus(""),2600);ok=true;break}}catch(e){lastErr=e.message||"";if(lastErr.includes("BAD KEY"))break}}
 clearInterval(stInt);if(!ok){dots.className="msg err";dots.textContent="ugh. " + (lastErr.includes("BAD KEY")?"my brain key got rejected — hit ⚙️ and re-paste your Gemini key.":"every brain I have refused to answer ("+(lastErr||"network") + "). try again in a sec.");sDeny();setStatus("")}else sPop();busy=false;$("send").textContent="↑"}
 async function callGemini(model,body,dots){try{return await callGeminiOnce(model,body,dots)}catch(e){if(/thinking/i.test(e.message||"")){const b=JSON.parse(JSON.stringify(body));if(b.generationConfig)delete b.generationConfig.thinkingConfig;return await callGeminiOnce(model,b,dots)}throw e}}
 async function callGeminiOnce(model,body,dots){const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(KEY)}`;aborter=new AbortController();const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:aborter.signal});
@@ -228,6 +232,8 @@ function streamingMark(){return '<span class="cursor"></span>'}
 let voices=[];function loadVoices(){voices=speechSynthesis.getVoices();const sel=$("mVoice");sel.innerHTML="";const ens=voices.filter(v=>/^en/i.test(v.lang));const list=ens.length?ens:voices;list.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name;sel.appendChild(o)});if(get(LS.v,""))sel.value=get(LS.v,"")}
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function primeTTS(){try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function stopVoice(){try{if(voiceSrc){voiceSrc.onended=null;try{voiceSrc.stop()}catch(e){}}voicePlaying=false}catch(e){}}
+async function geminiSpeak(text){const style="Speak the following in a dry, sarcastic, effortlessly cool male voice, like a witty butler who finds humans amusing but secretly enjoys helping. Clear, relaxed, natural human speech, with a hint of a smirk: ";const body={contents:[{parts:[{text:style+text.replace(/\*\*/g,"").replace(/`/g,"")}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:GVOICE}}}}};const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(KEY)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("TTS HTTP "+r.status);const j=await r.json();const part=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.find(p=>p.inlineData&&p.inlineData.data);if(!part)throw new Error("no audio");const bin=atob(part.inlineData.data),n=bin.length,i16=new Int16Array(n>>1);for(let i=0;i<i16.length;i++)i16[i]=(bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8))<<16>>16;const c=ac(),buf=c.createBuffer(1,i16.length,24000),ch=buf.getChannelData(0);for(let i=0;i<i16.length;i++)ch[i]=i16[i]/32768;stopVoice();try{speechSynthesis.cancel()}catch(e){}voiceSrc=c.createBufferSource();voiceSrc.buffer=buf;voiceAnalyser=c.createAnalyser();voiceAnalyser.fftSize=512;const g=c.createGain();g.gain.value=1.25;voiceSrc.connect(voiceAnalyser);voiceAnalyser.connect(g);g.connect(c.destination);voiceSrc.onended=()=>{voicePlaying=false;talking=false;setTimeout(()=>setStatus(""),800)};voiceSrc.start();voicePlaying=true;talking=true}
 function speak(text){if(!ttsOn||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const sents=text.replace(/\*\*/g,"").replace(/`/g,"").match(/[^.!?…]+[.!?…]*\s*/g)||[text];const uri=$("mVoice").value||get(LS.v,"");sents.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s.trim());if(uri){const v=voices.find(x=>x.voiceURI===uri);if(v)u.voice=v}u.rate=1.02;u.pitch=0.95;if(i===0)u.onstart=()=>{talking=true};u.onend=()=>{if(i===sents.length-1){talking=false;setTimeout(()=>setStatus(""),800)}};speechSynthesis.speak(u)})}catch(e){talking=false}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false;
 if(SR){rec=new SR();rec.lang="en-US";rec.interimResults=false;rec.onresult=e=>{const t=e.results[0][0].transcript;$("in").value=t;send()};rec.onend=()=>{recOn=false;$("mic").classList.remove("rec")};rec.onerror=()=>{recOn=false;$("mic").classList.remove("rec")}}
@@ -240,11 +246,13 @@ $("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style
 $("ttsBtn").onclick=()=>{ttsOn=!ttsOn;localStorage.setItem(LS.tts,ttsOn?"1":"0");$("ttsBtn").classList.toggle("off",!ttsOn);if(!ttsOn){speechSynthesis.cancel();talking=false}};
 $("sfxBtn").onclick=()=>{sfxOn=!sfxOn;localStorage.setItem(LS.sfx,sfxOn?"1":"0");$("sfxBtn").classList.toggle("off",!sfxOn)};
 $("ttsBtn").classList.toggle("off",!ttsOn);$("sfxBtn").classList.toggle("off",!sfxOn);
-$("gearBtn").onclick=()=>{$("mKey").value=KEY;$("mMsg").textContent="";fillModels();$("mVoice").value=get(LS.v,"");$("swSfx").classList.toggle("on",sfxOn);$("swTts").classList.toggle("on",ttsOn);$("modal").classList.remove("hidden")};
+const GVOICES2=null;$("gearBtn").onclick=()=>{$("mKey").value=KEY;$("mMsg").textContent="";fillModels();fillGV();$("swNat").classList.toggle("on",NAT);$("mVoice").value=get(LS.v,"");$("swSfx").classList.toggle("on",sfxOn);$("swTts").classList.toggle("on",ttsOn);$("modal").classList.remove("hidden")};
 $("swSfx").onclick=()=>{sfxOn=!sfxOn;$("swSfx").classList.toggle("on",sfxOn)};
 $("swTts").onclick=()=>{ttsOn=!ttsOn;$("swTts").classList.toggle("on",ttsOn)};
+function fillGV(){const sel=$("mGVoice");sel.innerHTML="";GVOICES.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)});sel.value=GVOICES.includes(GVOICE)?GVOICE:"Puck"}
+$("swNat").onclick=()=>{NAT=!NAT;$("swNat").classList.toggle("on",NAT)};
 $("mWipe").onclick=()=>{HIST=[];saveHist();chatEl.innerHTML="";$("mMsg").textContent="memory wiped. he remembers nothing. lucky you.";greet()};
-$("mSave").onclick=async()=>{const k=$("mKey").value.trim();if(k){$("mMsg").textContent="checking the key…";const list=await validate(k);if(list){KEY=k;localStorage.setItem(LS.k,k);MODELS=list;localStorage.setItem(LS.ms,JSON.stringify(list));if(!list.includes(MODEL))MODEL=list[0];localStorage.setItem(LS.m,MODEL);$("mMsg").textContent="saved. brain: "+MODEL;$("mModel").value=MODEL}else $("mMsg").textContent="that key got rejected — check it and try again"}else{$("mMsg").textContent="no key pasted, keeping the old one"}if($("mVoice").value){localStorage.setItem(LS.v,$("mVoice").value)}localStorage.setItem(LS.sfx,sfxOn?"1":"0");localStorage.setItem(LS.tts,ttsOn?"1":"0")};
+$("mSave").onclick=async()=>{const k=$("mKey").value.trim();if(k){$("mMsg").textContent="checking the key…";const list=await validate(k);if(list){KEY=k;localStorage.setItem(LS.k,k);MODELS=list;localStorage.setItem(LS.ms,JSON.stringify(list));if(!list.includes(MODEL))MODEL=list[0];localStorage.setItem(LS.m,MODEL);$("mMsg").textContent="saved. brain: "+MODEL;$("mModel").value=MODEL}else $("mMsg").textContent="that key got rejected — check it and try again"}else{$("mMsg").textContent="no key pasted, keeping the old one"}if($("mVoice").value){localStorage.setItem(LS.v,$("mVoice").value)}localStorage.setItem(LS.sfx,sfxOn?"1":"0");localStorage.setItem(LS.tts,ttsOn?"1":"0");localStorage.setItem(LS.nat,NAT?"1":"0");if($("mGVoice").value){GVOICE=$("mGVoice").value;localStorage.setItem(LS.gv,GVOICE)}};
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.add("hidden")});
 function fillModels(){const sel=$("mModel");sel.innerHTML="";const list=MODELS.length?MODELS:FALLBACK;list.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;sel.appendChild(o)});if(MODEL)sel.value=MODEL}
 async function validate(k){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}&pageSize=100`);if(!r.ok)return null;const j=await r.json();const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini.*flash/i.test(m.name)&&!/image|audio|tts|embed|native|live|veo/i.test(m.name)).map(m=>m.name.replace("models/",""));return list.length?list:null}catch(e){return null}}
