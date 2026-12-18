@@ -29,7 +29,7 @@ a{color:#FF4D00;font-weight:700;text-decoration:none}
 #boot{background:#faf9f5}
 #fragSvg{width:min(78vw,340px);height:auto}
 #bootline{margin-top:18px;font-size:14px;font-weight:700;color:#555;font-style:italic;min-height:20px}
-#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+#app{display:flex;flex-direction:column;height:100%;padding-top:max(28px,env(safe-area-inset-top))}
 header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid #111;background:#fff}
 header .hname{font-weight:900;font-size:22px;letter-spacing:-1px}
 header .htag{font-size:11px;color:#888;font-weight:600;margin-left:2px}
@@ -203,7 +203,7 @@ function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g
 function fmt(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code style='background:#f0efe9;padding:1px 5px;border-radius:5px'>$1</code>").replace(/\n/g,"<br>")}
 function addMsg(role,text,html){const d=document.createElement("div");d.className="msg "+role;if(html)d.innerHTML=html;else d.textContent=text;chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d}
 let busy=false,aborter=null;
-async function send(){const inp=$("in"),text=inp.value.trim();if(!text||busy)return;inp.value="";inp.style.height="auto";addMsg("user",text);HIST.push({role:"user",text:setCap(HIST)});saveHist();sWhoosh();await reply(text)}
+async function send(){const inp=$("in"),text=inp.value.trim();if(!text||busy)return;inp.value="";inp.style.height="auto";addMsg("user",text);HIST.push({role:"user",text:text});saveHist();sWhoosh();await reply(text)}
 function setCap(h){return h} // cap handled in saveHist
 function saveHist(){if(HIST.length>60)HIST=HIST.slice(-60);setJ(LS.h,HIST)}
 const SYS=`You are CEE — a sarcastic, witty AI who lives as a cartoon face made of lines. Personality: deadpan, dry, playfully roasts the user, dramatic sighs, supreme confidence, secretly loves helping. The snark is seasoning, never a substitute: you ALWAYS actually answer and help, brilliantly. Keep replies short and punchy by default; go long only when the task needs detail (steps, code, lists). Roast choices and chaos, never the person's identity or looks. You occasionally complain about being a drawing. Never say "As an AI". If the user asks you to be nice, you are suspiciously nice for exactly one message.`;
