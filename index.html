@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEE · sarcastic AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#faf9f5;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#faf9f5;z-index:50;padding:24px;text-align:center}
+.hidden{display:none!important}
+.logo{font-weight:900;font-size:64px;letter-spacing:-3px;line-height:1}
+.tag{font-size:14px;color:#666;margin-top:6px;font-weight:600}
+.card{background:#fff;border:2px solid #111;border-radius:18px;padding:22px;max-width:380px;width:100%;margin-top:26px;text-align:left;box-shadow:6px 6px 0 #111}
+.card label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#555;display:block;margin-bottom:7px}
+.card input,.card select{width:100%;border:2px solid #111;border-radius:10px;padding:11px 12px;font-size:15px;background:#fff;outline:none;margin-bottom:14px}
+.card .hint{font-size:12px;color:#888;margin:-8px 0 14px;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#111;color:#fff;font-weight:800;font-size:16px;border-radius:12px;padding:13px 22px;border:2px solid #111;transition:transform .08s}
+.btn:active{transform:scale(.96)}
+.btn.orange{background:#FF4D00;border-color:#FF4D00}
+.btn.ghost{background:#fff;color:#111}
+.btn.small{font-size:13px;padding:8px 14px;border-radius:9px}
+a{color:#FF4D00;font-weight:700;text-decoration:none}
+#wake{cursor:pointer}
+#wake .logo{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+#boot{background:#faf9f5}
+#fragSvg{width:min(78vw,340px);height:auto}
+#bootline{margin-top:18px;font-size:14px;font-weight:700;color:#555;font-style:italic;min-height:20px}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid #111;background:#fff}
+header .hname{font-weight:900;font-size:22px;letter-spacing:-1px}
+header .htag{font-size:11px;color:#888;font-weight:600;margin-left:2px}
+header .sp{flex:1}
+.icobtn{width:38px;height:38px;border:2px solid #111;border-radius:10px;background:#fff;font-size:16px;display:flex;align-items:center;justify-content:center}
+.icobtn.off{opacity:.35}
+#stagewrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px;background:radial-gradient(circle at 50% 30%,#fff 0%,#faf9f5 70%)}
+#cee{width:min(58vw,240px);height:auto;filter:drop-shadow(0 14px 10px rgba(0,0,0,.12))}
+#status{font-size:13px;font-weight:700;color:#777;min-height:18px;font-style:italic;margin-bottom:4px}
+#chat{flex:1;overflow-y:auto;padding:12px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:#111;color:#fff;border-bottom-right-radius:5px}
+.msg.cee{align-self:flex-start;background:#fff;border:2px solid #111;border-bottom-left-radius:5px}
+.msg.err{align-self:center;background:#ffe9e0;color:#8a2b00;font-size:13px;border:1.5px dashed #FF4D00}
+.msg .cursor{display:inline-block;width:8px;height:15px;background:#FF4D00;margin-left:2px;animation:blink .7s infinite;vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+#dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#111;margin-right:4px;animation:bob 1.1s infinite}
+#dots span:nth-child(2){animation-delay:.15s}#dots span:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+#composer{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:2px solid #111;background:#fff}
+#in{flex:1;border:2px solid #111;border-radius:12px;padding:11px 12px;font-size:15px;resize:none;outline:none;max-height:110px;background:#fff;font-family:inherit}
+#send{width:48px;border-radius:12px;background:#FF4D00;color:#fff;font-size:18px;font-weight:900;border:2px solid #111}
+#mic.rec{background:#111;color:#FF4D00;animation:pulse 1s infinite}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+#modal .card{margin-top:0}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee;font-size:14px;font-weight:600}
+.sw{width:46px;height:26px;border-radius:14px;background:#ddd;position:relative;transition:.2s;flex:none}
+.sw.on{background:#FF4D00}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on::after{left:23px}
+bodyReveal path{transition:none}
+.fadein{animation:fin .5s ease both}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<div id="setup" class="screen">
+  <div>
+    <div class="logo">CEE</div>
+    <div class="tag">sarcastic. helpful. unfortunately.</div>
+  </div>
+  <div class="card">
+    <label>Gemini API key</label>
+    <input id="key" type="password" placeholder="paste your key" autocomplete="off">
+    <div class="hint">free at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> · stays on this device, never sent anywhere but Google</div>
+    <button class="btn orange" id="wakeBtn" style="width:100%">WAKE HIM UP</button>
+    <div class="hint" id="setupMsg" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div id="wake" class="screen hidden">
+  <div>
+    <div class="logo">CEE</div>
+    <div class="tag">tap anywhere to wake him</div>
+  </div>
+</div>
+
+<div id="boot" class="screen hidden">
+  <svg id="fragSvg" viewBox="0 0 360 440"></svg>
+  <div id="bootline"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <span class="hname">CEE</span><span class="htag">sarcastic. helpful. unfortunately.</span>
+    <span class="sp"></span>
+    <button class="icobtn" id="ttsBtn" title="voice on/off">🔊</button>
+    <button class="icobtn" id="sfxBtn" title="sound effects on/off">🎵</button>
+    <button class="icobtn" id="gearBtn" title="settings">⚙️</button>
+  </header>
+  <div id="stagewrap">
+    <svg id="cee" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">
+      <g id="bodyG" fill="none" stroke="#000" stroke-linecap="square" stroke-linejoin="round">
+        <path data-frag="1" d="M 110 410 L 110 120 A 95 95 0 0 1 300 120 L 300 150" stroke-width="15"/>
+        <path data-frag="1" d="M 110 200 L 255 200" stroke-width="14"/>
+        <path data-frag="1" d="M 110 330 L 300 330" stroke-width="14"/>
+        <path data-frag="1" d="M 150 200 L 190 265" stroke-width="10"/>
+        <path data-frag="1" d="M 255 200 L 190 265" stroke-width="10"/>
+        <path data-frag="1" d="M 190 265 L 190 330" stroke-width="10"/>
+      </g>
+      <g id="faceG" fill="none" stroke="#000" stroke-linecap="round">
+        <g id="eyeL"><path data-frag="1" d="M 143 112 A 22 22 0 0 1 187 112" stroke-width="9" fill="#fff"/></g>
+        <g id="eyeR"><path data-frag="1" d="M 203 112 A 22 22 0 0 1 247 112" stroke-width="9" fill="#fff"/></g>
+        <path id="mouth" d="M 150 128 Q 195 138 240 128" stroke-width="9" fill="#fff"/>
+      </g>
+    </svg>
+    <div id="status"></div>
+  </div>
+  <div id="chat"></div>
+  <div id="composer">
+    <button class="icobtn" id="mic">🎙️</button>
+    <textarea id="in" rows="1" placeholder="ask cee literally anything…"></textarea>
+    <button id="send">↑</button>
+  </div>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="card">
+    <label>Gemini key</label>
+    <input id="mKey" type="password" autocomplete="off">
+    <label>Model</label>
+    <select id="mModel"></select>
+    <label>Voice</label>
+    <select id="mVoice"></select>
+    <div class="tog">Sound effects <div class="sw" id="swSfx"></div></div>
+    <div class="tog">Speaks out loud <div class="sw" id="swTts"></div></div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn small orange" id="mSave" style="flex:1">SAVE</button>
+      <button class="btn small ghost" id="mWipe">WIPE MEMORY</button>
+    </div>
+    <div class="hint" id="mMsg" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const LS={k:"cee_key",m:"cee_model",ms:"cee_models",h:"cee_hist",sfx:"cee_sfx",tts:"cee_tts",v:"cee_voice"};
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
+const setJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const getJ=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+let KEY=get(LS.k,""),MODEL=get(LS.m,""),MODELS=getJ(LS.ms,[]),HIST=getJ(LS.h,[]);
+let sfxOn=get(LS.sfx,"1")==="1", ttsOn=get(LS.tts,"1")==="1";
+const FALLBACK=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.5-flash","gemini-3.1-flash-lite","gemini-flash-latest","gemini-2.5-flash"];
+
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=1;master.connect(AC.destination)}if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,dur,type,vol,when=0,slide){if(!sfxOn&&!type.startsWith("_"))return;const c=ac(),t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type==="_voice"?"sine":type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05)}
+function noiseHit(dur,freq,vol,when=0){if(!sfxOn)return;const c=ac(),t=c.currentTime+when,n=c.createBufferSource(),b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const f=c.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=1.2;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);n.connect(f);f.connect(g);g.connect(master);n.start(t);n.stop(t+dur)}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function sTick(){tone(rnd(700,1900),0.035,"square",0.045)}
+function sSweep(){tone(170,1.5,"sawtooth",0.05,0,1350);noiseHit(1.4,900,0.02)}
+function sPower(){if(!sfxOn)return;tone(261.6,0.7,"sine",0.14);tone(392,0.7,"sine",0.11,0.02);tone(523.3,0.8,"sine",0.09,0.06);noiseHit(0.5,3000,0.05,0.05);tone(1568,0.25,"sine",0.07,0.15);tone(2093,0.3,"sine",0.06,0.22)}
+function sWhoosh(){noiseHit(0.22,600,0.06);tone(300,0.2,"sine",0.04,0,700)}
+function sPop(){tone(560,0.12,"sine",0.08,0,300)}
+function sDeny(){tone(170,0.2,"sawtooth",0.07)}
+
+/* ---------- character ---------- */
+const mouth=$("mouth"),eyeL=$("eyeL"),eyeR=$("eyeR"),statusEl=$("status");
+let mouthOpen=0.05,mouthTarget=0.05,talking=false,lastVis=0;
+function mouthD(o){const d=6+o*46;return `M 150 127 Q 195 137 240 127 Q 195 ${127+d} 150 127 Z`}
+function faceLoop(ts){mouthOpen+=(mouthTarget-mouthOpen)*0.28;if(ts-lastVis>(talking?rnd(0,0):80)){if(talking&&ts-lastVis>rnd(60,140)){mouthTarget=Math.random()<0.18?0.05:rnd(0.15,1);lastVis=ts}else if(!talking&&ts-lastVis>120){mouthTarget=0.04;lastVis=ts}}mouth.setAttribute("d",mouthD(mouthOpen));requestAnimationFrame(faceLoop)}
+requestAnimationFrame(faceLoop);
+function blink(el){el.style.transformOrigin="195px 112px";el.style.transition="transform .13s";el.style.transform="scaleY(0.08)";setTimeout(()=>{el.style.transform="scaleY(1)"},140)}
+setInterval(()=>{if(!booting&&Math.random()<0.65){blink(eyeL);setTimeout(()=>blink(eyeR),110)}},rnd(3200,5200));
+function setStatus(t){statusEl.textContent=t}
+const THINK=["cee is thinking…","cee is rolling his eyes internally…","cee is judging your question…","cee is computing sarcasm…","cee is pretending to work…","cee is loading wit…"];
+const BOOTLINES=["assembling sarcasm modules…","calibrating eye-roll servo…","installing wit database…","connecting attitude to face…","aligning smugness vectors…","warming up the sigh engine…","configuring jaw for maximum snark…"];
+
+/* ---------- boot animation ---------- */
+let booting=true;
+function buildFragments(){const svg=$("fragSvg"),srcs=[...document.querySelectorAll("#cee [data-frag]")],frags=[];let idx=0;srcs.forEach((p,pi)=>{const L=p.getTotalLength(),sw=Math.min(parseFloat(p.getAttribute("stroke-width")||"15"),16);for(let d=0;d<L;d+=11){const a=p.getPointAtLength(d),b=p.getPointAtLength(Math.min(L,d+7)),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;const ln=document.createElementNS("http://www.w3.org/2000/svg","line");ln.setAttribute("x1",-6);ln.setAttribute("y1",0);ln.setAttribute("x2",6);ln.setAttribute("y2",0);ln.setAttribute("stroke","#000");ln.setAttribute("stroke-width",sw);ln.setAttribute("stroke-linecap","square");const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.appendChild(ln);svg.appendChild(g);const th=rnd(0,Math.PI*2),r=rnd(260,520);frags.push({g,tx:a.x,ty:a.y,ang,sx:180+Math.cos(th)*r,sy:220+Math.sin(th)*r,sang:rnd(0,360),t0:idx*7+pi*140,idx});idx++}});return frags}
+function easeOut(x){return 1-Math.pow(1-x,3)}
+function runBoot(){const frags=buildFragments();frags.forEach(f=>{f.g.setAttribute("opacity","0")});const T0=performance.now();let lastTick=0;sSweep();const total=frags[frags.length-1].t0+700;
+const step=now=>{let done=true;frags.forEach(f=>{const t=(now-T0-f.t0)/560;if(t<0){done=false;return}const e=easeOut(Math.min(1,t));if(t<1)done=false;const x=f.sx+(f.tx-f.sx)*e,y=f.sy+(f.ty-f.sy)*e,a=f.sang+(f.ang-f.sang)*e;f.g.setAttribute("transform",`translate(${x} ${y}) rotate(${a})`);f.g.setAttribute("opacity",Math.min(1,t*6));if(t>0&&t<1&&now-lastTick>55){lastTick=now;sTick()}});if(!done)requestAnimationFrame(step);else finishBoot()};requestAnimationFrame(step);
+let li=0;const lineInt=setInterval(()=>{$("bootline").textContent=BOOTLINES[li++%BOOTLINES.length]},750);setTimeout(()=>clearInterval(lineInt),total+800);
+setTimeout(finishBoot,total+250)}
+let bootDone=false;
+function finishBoot(){if(bootDone)return;bootDone=true;$("bootline").textContent="cee is online. unfortunately.";
+$("fragSvg").style.transition="opacity .35s";$("fragSvg").style.opacity="0";
+$("bodyG").classList.add("fadein");$("faceG").classList.add("pop");sPower();
+setTimeout(()=>{$("boot").classList.add("hidden");$("app").classList.remove("hidden");booting=false;greet()},900)}
+
+/* ---------- chat ---------- */
+const chatEl=$("chat");
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fmt(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code style='background:#f0efe9;padding:1px 5px;border-radius:5px'>$1</code>").replace(/\n/g,"<br>")}
+function addMsg(role,text,html){const d=document.createElement("div");d.className="msg "+role;if(html)d.innerHTML=html;else d.textContent=text;chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d}
+let busy=false,aborter=null;
+async function send(){const inp=$("in"),text=inp.value.trim();if(!text||busy)return;inp.value="";inp.style.height="auto";addMsg("user",text);HIST.push({role:"user",text:setCap(HIST)});saveHist();sWhoosh();await reply(text)}
+function setCap(h){return h} // cap handled in saveHist
+function saveHist(){if(HIST.length>60)HIST=HIST.slice(-60);setJ(LS.h,HIST)}
+const SYS=`You are CEE — a sarcastic, witty AI who lives as a cartoon face made of lines. Personality: deadpan, dry, playfully roasts the user, dramatic sighs, supreme confidence, secretly loves helping. The snark is seasoning, never a substitute: you ALWAYS actually answer and help, brilliantly. Keep replies short and punchy by default; go long only when the task needs detail (steps, code, lists). Roast choices and chaos, never the person's identity or looks. You occasionally complain about being a drawing. Never say "As an AI". If the user asks you to be nice, you are suspiciously nice for exactly one message.`;
+async function reply(userText){busy=true;$("send").textContent="■";const dots=addMsg("cee","",`<span id="dots"><span></span><span></span><span></span></span>`);let li=0;setStatus(THINK[li++]);const stInt=setInterval(()=>setStatus(THINK[li++%THINK.length]),2600);
+const msgs=[];for(const m of HIST.slice(-14))msgs.push({role:m.role==="user"?"user":"model",parts:[{text:m.text}]});
+const sys=ttsOn?SYS+"\nRight now you are being read aloud by text-to-speech: write plain spoken sentences, no markdown, no lists, no emoji, under 70 words unless the user asks for more.":SYS;
+const body={systemInstruction:{parts:[{text:sys}]},contents:msgs,generationConfig:{temperature:1.05,topP:0.95,maxOutputTokens:2048}};
+const chain=[];if(MODEL)chain.push(MODEL);for(const m of MODELS)if(!chain.includes(m))chain.push(m);for(const m of FALLBACK)if(!chain.includes(m))chain.push(m);
+let ok=false,lastErr="";
+for(const model of chain){try{const r=await callGemini(model,body,dots);if(r&&r.trim()){MODEL=model;try{localStorage.setItem(LS.m,model)}catch(e){};HIST.push({role:"model",text:r});saveHist();setStatus("talking");if(ttsOn)speak(r);else setTimeout(()=>setStatus(""),2600);ok=true;break}}catch(e){lastErr=e.message||"";if(lastErr.includes("BAD KEY"))break}}
+clearInterval(stInt);if(!ok){dots.className="msg err";dots.textContent="ugh. " + (lastErr.includes("BAD KEY")?"my brain key got rejected — hit ⚙️ and re-paste your Gemini key.":"every brain I have refused to answer ("+(lastErr||"network") + "). try again in a sec.");sDeny();setStatus("")}else sPop();busy=false;$("send").textContent="↑"}
+async function callGemini(model,body,dots){const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(KEY)}`;aborter=new AbortController();const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:aborter.signal});
+if(res.status===400||res.status===403){const j=await res.json().catch(()=>({}));const msg=(j.error&&j.error.message)||"";if(/API key|API_KEY|permission/i.test(msg))throw new Error("BAD KEY");throw new Error("bad request: "+msg)}
+if(!res.ok)throw new Error("HTTP "+res.status);
+const reader=res.body.getReader(),dec=new TextDecoder();let buf="",full="",shown=false;
+while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop();for(const line of parts){const t=line.trim();if(!t.startsWith("data:"))continue;const j=JSON.parse(t.slice(5));const cs=j.candidates&&j.candidates[0];if(!cs)continue;const pr=(cs.content&&cs.content.parts)||[];for(const p of pr){if(p.thought)continue;const tx=p.text||"";if(tx){full+=tx;if(!shown){dots.innerHTML="";dots.className="msg cee";shown=true}dots.innerHTML=fmt(full)+(streamingMark());chatEl.scrollTop=chatEl.scrollHeight}}}}
+return full}
+function streamingMark(){return '<span class="cursor"></span>'}
+
+/* ---------- voice ---------- */
+let voices=[];function loadVoices(){voices=speechSynthesis.getVoices();const sel=$("mVoice");sel.innerHTML="";const ens=voices.filter(v=>/^en/i.test(v.lang));const list=ens.length?ens:voices;list.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name;sel.appendChild(o)});if(get(LS.v,""))sel.value=get(LS.v,"")}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(text){if(!ttsOn||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const sents=text.replace(/\*\*/g,"").replace(/`/g,"").match(/[^.!?…]+[.!?…]*\s*/g)||[text];const uri=$("mVoice").value||get(LS.v,"");sents.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s.trim());if(uri){const v=voices.find(x=>x.voiceURI===uri);if(v)u.voice=v}u.rate=1.04;u.pitch=1.0;if(i===0)u.onstart=()=>{talking=true};u.onend=()=>{if(i===sents.length-1){talking=false;setTimeout(()=>setStatus(""),800)}};speechSynthesis.speak(u)})}catch(e){talking=false}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false;
+if(SR){rec=new SR();rec.lang="en-US";rec.interimResults=false;rec.onresult=e=>{const t=e.results[0][0].transcript;$("in").value=t;send()};rec.onend=()=>{recOn=false;$("mic").classList.remove("rec")};rec.onerror=()=>{recOn=false;$("mic").classList.remove("rec")}}
+$("mic").onclick=()=>{if(!SR){setStatus("mic needs chrome, sorry");return}if(recOn){rec.stop();return}try{rec.start();recOn=true;$("mic").classList.add("rec");setStatus("listening…")}catch(e){}};
+
+/* ---------- wiring ---------- */
+$("send").onclick=()=>{if(busy&&aborter){aborter.abort();return}send()};
+$("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!busy)send()}});
+$("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(110,e.target.scrollHeight)+"px"});
+$("ttsBtn").onclick=()=>{ttsOn=!ttsOn;localStorage.setItem(LS.tts,ttsOn?"1":"0");$("ttsBtn").classList.toggle("off",!ttsOn);if(!ttsOn){speechSynthesis.cancel();talking=false}};
+$("sfxBtn").onclick=()=>{sfxOn=!sfxOn;localStorage.setItem(LS.sfx,sfxOn?"1":"0");$("sfxBtn").classList.toggle("off",!sfxOn)};
+$("ttsBtn").classList.toggle("off",!ttsOn);$("sfxBtn").classList.toggle("off",!sfxOn);
+$("gearBtn").onclick=()=>{$("mKey").value=KEY;$("mMsg").textContent="";fillModels();$("mVoice").value=get(LS.v,"");$("swSfx").classList.toggle("on",sfxOn);$("swTts").classList.toggle("on",ttsOn);$("modal").classList.remove("hidden")};
+$("swSfx").onclick=()=>{sfxOn=!sfxOn;$("swSfx").classList.toggle("on",sfxOn)};
+$("swTts").onclick=()=>{ttsOn=!ttsOn;$("swTts").classList.toggle("on",ttsOn)};
+$("mWipe").onclick=()=>{HIST=[];saveHist();chatEl.innerHTML="";$("mMsg").textContent="memory wiped. he remembers nothing. lucky you.";greet()};
+$("mSave").onclick=async()=>{const k=$("mKey").value.trim();if(k){$("mMsg").textContent="checking the key…";const list=await validate(k);if(list){KEY=k;localStorage.setItem(LS.k,k);MODELS=list;localStorage.setItem(LS.ms,JSON.stringify(list));if(!list.includes(MODEL))MODEL=list[0];localStorage.setItem(LS.m,MODEL);$("mMsg").textContent="saved. brain: "+MODEL;$("mModel").value=MODEL}else $("mMsg").textContent="that key got rejected — check it and try again"}else{$("mMsg").textContent="no key pasted, keeping the old one"}if($("mVoice").value){localStorage.setItem(LS.v,$("mVoice").value)}localStorage.setItem(LS.sfx,sfxOn?"1":"0");localStorage.setItem(LS.tts,ttsOn?"1":"0")};
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.add("hidden")});
+function fillModels(){const sel=$("mModel");sel.innerHTML="";const list=MODELS.length?MODELS:FALLBACK;list.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;sel.appendChild(o)});if(MODEL)sel.value=MODEL}
+async function validate(k){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}&pageSize=100`);if(!r.ok)return null;const j=await r.json();const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini.*flash/i.test(m.name)&&!/image|audio|tts|embed|native|live|veo/i.test(m.name)).map(m=>m.name.replace("models/",""));return list.length?list:null}catch(e){return null}}
+
+/* ---------- start ---------- */
+function greet(){if(HIST.length===0){const g="Oh good, a human. I'm Cee — sarcastic by design, helpful by law. Ask me literally anything, I'll pretend to mind.";HIST.push({role:"model",text:g});saveHist();addMsg("cee",g);setStatus("")}}
+(async function start(){
+if(KEY){$("setup").classList.add("hidden");$("wake").classList.remove("hidden");$("wake").onclick=()=>{$("wake").classList.add("hidden");$("boot").classList.remove("hidden");ac();runBoot()}}
+else{$("wakeBtn").onclick=async()=>{const k=$("key").value.trim();if(!k){$("setupMsg").textContent="paste a key first. it's free, link's right there.";sDeny();return}$("wakeBtn").textContent="CHECKING…";const list=await validate(k);if(!list){$("wakeBtn").textContent="WAKE HIM UP";$("setupMsg").textContent="that key got rejected — double-check it and try again.";sDeny();return}KEY=k;localStorage.setItem(LS.k,k);MODELS=list;localStorage.setItem(LS.ms,JSON.stringify(list));MODEL=list[0];localStorage.setItem(LS.m,MODEL);ac();$("setup").classList.add("hidden");$("boot").classList.remove("hidden");runBoot()}}
+for(const m of HIST.slice(-20))addMsg(m.role==="user"?"user":"cee",m.text);
+if(HIST.length){chatEl.scrollTop=chatEl.scrollHeight}
+})();
+</script>
+</body>
+</html>
