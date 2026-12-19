@@ -227,7 +227,7 @@ async function callGeminiOnce(model,body,dots){SPOKE=0;if(!geminiFailAt||Date.no
 if(res.status===400||res.status===403){const j=await res.json().catch(()=>({}));const msg=(j.error&&j.error.message)||"";if(/API key|API_KEY|permission/i.test(msg))throw new Error("BAD KEY");throw new Error("bad request: "+msg)}
 if(!res.ok)throw new Error("HTTP "+res.status);
 const reader=res.body.getReader(),dec=new TextDecoder();let buf="",full="",shown=false;
-while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop();for(const line of parts){const t=line.trim();if(!t.startsWith("data:"))continue;const j=JSON.parse(t.slice(5));const cs=j.candidates&&j.candidates[0];if(!cs)continue;const pr=(cs.content&&cs.content.parts)||[];for(const p of pr){if(p.thought)continue;const tx=p.text||"";if(tx){full+=tx;speakChunk(full);if(!shown){dots.innerHTML="";dots.className="msg cee";shown=true}dots.innerHTML=fmt(full)+(streamingMark());chatEl.scrollTop=chatEl.scrollHeight}}}}
+while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop();for(const line of parts){const t=line.trim();if(!t.startsWith("data:"))continue;const j=JSON.parse(t.slice(5));const cs=j.candidates&&j.candidates[0];if(!cs)continue;const pr=(cs.content&&cs.content.parts)||[];for(const p of pr){if(p.thought)continue;const tx=p.text||"";if(tx){full+=tx;if(!shown){dots.innerHTML="";dots.className="msg cee";shown=true}dots.innerHTML=fmt(full)+(streamingMark());chatEl.scrollTop=chatEl.scrollHeight}}}}
 return full}
 function streamingMark(){return '<span class="cursor"></span>'}
 
